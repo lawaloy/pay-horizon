@@ -126,11 +126,11 @@ in a typical smoke profile.
 
 2. Run:
 
-    ```bash
-    python -m payhorizon.cli doctor --profile profiles/<project>/smoke.yaml
+   ```bash
+   python -m payhorizon.cli doctor --profile profiles/<project>/smoke.yaml
 
-    python -m payhorizon.cli scan   --profile profiles/<project>/smoke.yaml
-    ```
+   python -m payhorizon.cli scan   --profile profiles/<project>/smoke.yaml
+   ```
 
 3. Open the JSONL path in **`output.path`** inside that YAML.
 
@@ -294,8 +294,9 @@ Run **`clone`** or **`scan`** on many profiles with **`--profiles-list`**
   paths relative to the profile file). Optional **`workspace.repos_root`** +
   **`clone`**.
 
-More on adapters, **`search`**, **`candidate_detection`**:
-**[README.md](../README.md)**.
+More on adapters, **`search`**, and **`candidate_detection`** (YAML):
+**[PROFILES.md](PROFILES.md)** · pipeline internals:
+**[ARCHITECTURE.md](ARCHITECTURE.md)**.
 
 ### Adding a target codebase
 
@@ -322,8 +323,8 @@ every other codebase you mine—same mechanics, different YAML and env.
 
 ## 11. Who needs what?
 
-| Role                                             | Typical path                                             |
-| ------------------------------------------------ | -------------------------------------------------------- |
-| New to the repo                                  | Sections **2–4** (smoke)                                 |
-| Full **test-stack scans** (e.g. Rails in Docker) | Section **5**                                            |
-| Contributor                                      | Section **3** + **`pytest`** + [README.md](../README.md) |
+| Role                                             | Typical path                                                    |
+| ------------------------------------------------ | --------------------------------------------------------------- |
+| New to the repo                                  | Sections **2–4** (smoke)                                        |
+| Full **test-stack scans** (e.g. Rails in Docker) | Section **5**                                                   |
+| Contributor                                      | Section **3** + **`pytest`** + [DEVELOPMENT.md](DEVELOPMENT.md) |

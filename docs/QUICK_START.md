@@ -172,14 +172,14 @@ changes.
 
 ## Files You Need to Know
 
-| File                      | What                            | When to Edit                     |
-| ------------------------- | ------------------------------- | -------------------------------- |
-| `profiles/*.yaml`         | Test configuration              | Creating new test types          |
-| `pyproject.toml`          | Package metadata & dependencies | Adding libraries or CLI metadata |
-| `docs/SETUP_GUIDE.md`     | Detailed setup                  | First-time setup                 |
-| `README.md` (repo root)   | Architecture                    | Understanding the system         |
-| `payhorizon/core/<area>/` | Core logic (see README tree)    | Contributing features            |
-| `payhorizon/adapters/`    | Project types                   | Supporting new frameworks        |
+| File                                    | What                                                | When to Edit                     |
+| --------------------------------------- | --------------------------------------------------- | -------------------------------- |
+| `profiles/*.yaml`                       | Test configuration                                  | Creating new test types          |
+| `pyproject.toml`                        | Package metadata & dependencies                     | Adding libraries or CLI metadata |
+| `docs/SETUP_GUIDE.md`                   | Detailed setup                                      | First-time setup                 |
+| [docs/ARCHITECTURE.md](ARCHITECTURE.md) | Architecture & runners                              | Understanding the system         |
+| `payhorizon/core/<area>/`               | Core logic (see [ARCHITECTURE.md](ARCHITECTURE.md)) | Contributing features            |
+| `payhorizon/adapters/`                  | Project types                                       | Supporting new frameworks        |
 
 ---
 
