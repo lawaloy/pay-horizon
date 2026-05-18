@@ -1,0 +1,17 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+*.egg-info/
+.eggs/
+dist/
+build/
+.pytest_cache/
+node_modules/
+outputs/
+*.log
+
+# Per-project Docker Compose env (machine-specific paths, throwaway secrets).
+# The .env.example variants are tracked and serve as documentation.
+profiles/**/*.env
+!profiles/**/*.env.example

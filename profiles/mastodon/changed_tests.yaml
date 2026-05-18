@@ -1,0 +1,266 @@
+# Real signal: run RSpec against the spec files changed in each fixing commit.
+# `workspace.upstream` is used by `payhorizon clone` to populate the local
+# repo from upstream. The host path itself is per-developer and lives in the
+# paired profiles/mastodon/changed_tests.env (PROJECT_REPO_PATH).
+workspace:
+  upstream: https://github.com/mastodon/mastodon.git
+
+project:
+  name: mastodon
+  type: rails
+  branch: main
+
+runtime:
+  type: docker
+
+  framework: rails
+  container: payhorizon-mastodon-runtime
+  workspace_path: /workspace
+
+  command_timeout_seconds: 900
+
+  auto_generate_secrets:
+    - name: SECRET_KEY_BASE
+      bytes: 64
+    - name: OTP_SECRET
+      bytes: 32
+  prewarm_rails: true
+  multi_ruby:
+    enabled: true
+    known_versions: ["3.3.7", "4.0.2"]
+
+env:
+  RAILS_ENV: test
+  DISABLE_SPRING: "1"
+
+probes:
+  - name: ruby_present
+    command: "ruby -v"
+    required: true
+    description: "Mastodon Gemfile requires Ruby >= 3.3.0."
+  - name: bundler_present
+    command: "bundle -v"
+    required: true
+  - name: rspec_gem_installed
+    command: "test -d vendor/bundle/ruby || test -d .bundle/vendor/ruby"
+    required: true
+    description: "Bundler must have installed gems locally; run `bundle install` if missing."
+  - name: node_present
+    command: "node -v"
+    required: true
+    description: "Vitest-backed signals expect Node per Mastodon engines (>= 20)."
+  - name: yarn_available
+    command: "yarn -v"
+    required: true
+    description: "Corepack Yarn (see package.json packageManager) for Vitest signals."
+  - name: postgres_reachable
+    command: "psql -h postgres -U mastodon -d mastodon_test -c 'select 1' >/dev/null 2>&1"
+    required: true
+    description: "Postgres test DB must be reachable. See runtimes/rails/README.md for bring-up."
+  - name: redis_reachable
+    command: "redis-cli -h redis ping >/dev/null 2>&1"
+    required: true
+    description: "Redis must be reachable on the compose network."
+
+candidate_detection:
+  max_commits: 150
+  # Merge commits are often "Merge pull request …" with no fix/bug/regression in
+  # the subject; rely on changed_paths_must_match_test_selector + caps/sort instead.
+  require_commit_message_keyword: false
+  changed_paths_must_match_test_selector: true
+  candidate_sort_strategy: regression_hint_then_rev
+  max_candidates_after_filter: 120
+heuristics:
+  generated_source_check:
+    enabled: true
+    source_extensions:
+      - .js
+      - .jsx
+      - .ts
+      - .tsx
+    max_markers_per_file: 8
+    max_files: 12
+    max_back_steps: 500
+
+test_selector:
+  enabled: true
+  include_patterns:
+    - spec/**/*_spec.rb
+    - spec/*_spec.rb
+    - app/javascript/**/*.js
+    - app/javascript/**/*.jsx
+    - app/javascript/**/*.ts
+    - app/javascript/**/*.tsx
+  companion_tests:
+    # Pass-through rule: an already-test file (touched directly in the PR) runs
+    # as-is; we never look for "companions of a test."
+    - source_patterns:
+        - app/javascript/**/__tests__/**/*-test.js
+        - app/javascript/**/__tests__/**/*-test.jsx
+        - app/javascript/**/__tests__/**/*-test.ts
+        - app/javascript/**/__tests__/**/*-test.tsx
+        - app/javascript/**/__tests__/**/*.test.js
+        - app/javascript/**/__tests__/**/*.test.jsx
+        - app/javascript/**/__tests__/**/*.test.ts
+        - app/javascript/**/__tests__/**/*.test.tsx
+        - app/javascript/**/*.test.js
+        - app/javascript/**/*.test.jsx
+        - app/javascript/**/*.test.ts
+        - app/javascript/**/*.test.tsx
+        - app/javascript/**/*.spec.js
+        - app/javascript/**/*.spec.jsx
+        - app/javascript/**/*.spec.ts
+        - app/javascript/**/*.spec.tsx
+      keep_as_is: true
+    - source_patterns:
+        - app/javascript/**/*.js
+        - app/javascript/**/*.jsx
+        - app/javascript/**/*.ts
+        - app/javascript/**/*.tsx
+      test_path_templates:
+        - "{dir}/__tests__/{stem}.test.js"
+        - "{dir}/__tests__/{stem}.test.jsx"
+        - "{dir}/__tests__/{stem}.test.ts"
+        - "{dir}/__tests__/{stem}.test.tsx"
+        - "{dir}/__tests__/{stem}-test.js"
+        - "{dir}/__tests__/{stem}-test.jsx"
+        - "{dir}/__tests__/{stem}-test.ts"
+        - "{dir}/__tests__/{stem}-test.tsx"
+        - "{dir}/{stem}.test.js"
+        - "{dir}/{stem}.test.jsx"
+        - "{dir}/{stem}.test.ts"
+        - "{dir}/{stem}.test.tsx"
+        - "{dir}/{stem}.spec.js"
+        - "{dir}/{stem}.spec.jsx"
+        - "{dir}/{stem}.spec.ts"
+        - "{dir}/{stem}.spec.tsx"
+      drop_when_empty: true
+  # ``command_template`` fallback when ``command_by_glob`` assigns nothing.
+  command_template: "bundle exec rspec {test_files}"
+  command_by_glob:
+    - patterns:
+        - spec/**/*_spec.rb
+        - spec/*_spec.rb
+      command: "bundle exec rspec {test_files}"
+
+    - patterns:
+        - app/javascript/**/__tests__/**/*-test.js
+        - app/javascript/**/__tests__/**/*-test.jsx
+        - app/javascript/**/__tests__/**/*-test.ts
+        - app/javascript/**/__tests__/**/*-test.tsx
+        - app/javascript/**/__tests__/**/*.test.js
+        - app/javascript/**/__tests__/**/*.test.jsx
+        - app/javascript/**/__tests__/**/*.test.ts
+        - app/javascript/**/__tests__/**/*.test.tsx
+        - app/javascript/**/*.test.js
+        - app/javascript/**/*.test.jsx
+        - app/javascript/**/*.test.ts
+        - app/javascript/**/*.test.tsx
+        - app/javascript/**/*.spec.js
+        - app/javascript/**/*.spec.jsx
+        - app/javascript/**/*.spec.ts
+        - app/javascript/**/*.spec.tsx
+      command: "yarn test:js run {test_files}"
+
+recovery:
+  # Ultra-cheap invariants: fail fast if a tool is missing on a historical SHA.
+  always_run:
+    - "ruby -v"
+    - "node -v"
+  steps:
+    - name: bundle_deps
+      # `bundle check` exits 0 when the locked gems are already installed -> skip repair.
+      skip_if: "bundle check"
+      # `fingerprint_files` short-circuits the entire step (incl. `bundle check`)
+      # when Gemfile.lock is byte-identical to the last successful probe in this
+      # checkout. Most adjacent commits don't touch lockfiles, so we save 3-10s
+      # of `bundle check` per probe; over a 20-probe candidate that's 1-3min.
+      fingerprint_files:
+        - Gemfile.lock
+        - Gemfile
+      run:
+        - "bundle install --quiet"
+        - "bundle check"
+    - name: js_deps
+      skip_if: "yarn install --immutable"
+      fingerprint_files:
+        - yarn.lock
+        - package.json
+      run:
+        - "yarn install"
+
+classification:
+  good_exit_codes: [0]
+  bad_exit_codes: [1]
+
+  inconclusive_patterns:
+    - "Bundler::RubyVersionMismatch"
+    - "Your Ruby version is"
+    - "your Gemfile specified"
+    - "Bundler::GemNotFound"
+    - "Bundler::GitError"
+    - "is not yet checked out. Run `bundle install`"
+    - "in locally installed gems"
+    - "could not find gem"
+    - "Could not find"
+    - "bundle install required"
+    - "bundle: command not found"
+    - "bundler: failed to load command"
+    - "ActiveRecord::ConnectionNotEstablished"
+    - "PG::ConnectionBad"
+    - "fe_sendauth"
+    - "no password supplied"
+    - "database connection"
+    - "Could not connect to Redis"
+    - "redis-cli: command not found"
+
+    - "command timed out"
+    - "[timed out]"
+    - "PG::UndefinedTable"
+    - "PG::UndefinedColumn"
+    - "Migrations are pending"
+    # --- Frontend toolchain / Vitest (environmental, not a regression).
+    - "Cannot find package"
+    - "Failed to resolve"
+    - "Cannot find module"
+    - "TS2307"
+    - "No examples found."
+    - "did not find any matching files"
+
+    - "uninitialized constant"
+    - "undefined method"
+    - "undefined local variable"
+    - "NameError"
+    - "NoMethodError"
+    - "ArgumentError: unknown keyword"
+    - "wrong number of arguments"
+    - "No such file or directory"
+    - "No such container"
+    - "Cannot connect to the Docker daemon"
+    - "Error response from daemon"
+    - "no such host"
+
+search:
+  max_back_steps: 50
+  max_boundary_evaluations: 60
+  use_bisect: true
+  bisect_confirm_with_linear: true
+  replay_validate: true
+  replay_trials: 1
+  sandwich_trials: 1
+  replay_trial_policy: all_pass
+  sandwich_trial_policy: all_pass
+  record_lineage: true
+  certify_phase3_linear: false
+  reference_hints: true
+  isolated_workspaces: false
+
+mining:
+  pipeline: single_pass
+  triage_workers: 1
+  deep_workers: 1
+
+output:
+  path: outputs/rails/mastodon/changed_tests.jsonl
+  evidence_detail: minimal
+  persist_evidence_audit: auto

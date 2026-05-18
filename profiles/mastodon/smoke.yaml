@@ -1,0 +1,54 @@
+# Smoke profile: proves the mining pipeline is wired correctly without
+# needing Ruby/Rails/Postgres/Redis. The "signal" is just `git status`.
+
+# `workspace.upstream` is used by `payhorizon clone`. For local-runtime
+# profiles, `project.repo_path` is the source of truth (paths are the YAML's
+# job; there's no .env counterpart).
+workspace:
+  upstream: https://github.com/mastodon/mastodon.git
+
+project:
+  name: mastodon
+  type: rails
+  repo_path: ../../../mastodon
+  branch: main
+
+runtime:
+  type: local
+
+# Cheap, fast checks executed by `doctor` and as scan pre-flight.
+# Required probes block the scan; optional probes only warn.
+probes:
+  - name: git_available
+    command: "git --version"
+    required: true
+  - name: repo_is_clean
+    command: "git status --porcelain"
+    required: false
+    description: "Warn if the working tree has uncommitted changes (scan will checkout)."
+
+candidate_detection:
+  max_commits: 30
+  # Do not gate on fix/bug/regression in subjects; merge commits often omit them.
+  require_commit_message_keyword: false
+
+setup:
+  commands: []
+
+signals:
+  - name: smoke_git_status
+    type: smoke
+    command: git status --short
+
+classification:
+  good_exit_codes: [0]
+  bad_exit_codes: [1]
+  inconclusive_patterns:
+    - "fatal:"
+    - "not a git repository"
+
+search:
+  max_back_steps: 5
+
+output:
+  path: outputs/rails/mastodon/smoke.jsonl

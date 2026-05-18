@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "payhorizon"
+version = "0.1.0"
+description = "YAML-driven regression intelligence from Git: profile your repo, run your test signals, trace failures backward, export structured JSONL — any stack, local or Docker."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "PyYAML>=6.0.1",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+]
+
+[project.scripts]
+payhorizon = "payhorizon.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["."]

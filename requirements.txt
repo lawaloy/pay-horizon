@@ -1,0 +1,3 @@
+# Runtime deps are listed in pyproject.toml. Prefer an editable install with dev tools:
+#   `pip install -e '.[dev]'`
+PyYAML>=6.0.1

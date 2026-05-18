@@ -1,0 +1,6 @@
+# Batch profile list for `python -m payhorizon.cli scan --profiles-list …`
+# One YAML profile path per line. Blank lines and # comments are ignored.
+# Relative paths resolve from this file's directory.
+
+../../profiles/mastodon/smoke.yaml
+# ../../profiles/mastodon/changed_tests.yaml

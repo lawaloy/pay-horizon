@@ -1,0 +1,4 @@
+# Store and check out text as LF everywhere. This avoids Windows
+# core.autocrlf LF/CRLF churn, quiets "will be replaced" warnings, and keeps
+# shell entrypoints (Docker/Linux) free of stray CR.
+* text=auto eol=lf

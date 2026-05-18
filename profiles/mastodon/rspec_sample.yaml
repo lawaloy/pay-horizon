@@ -1,0 +1,34 @@
+project:
+  name: mastodon
+  type: rails
+  repo_path: C:\Users\lasei\olawal\Projects\mastodon
+  branch: main
+
+candidate_detection:
+  max_commits: 30
+  # Do not gate on fix/bug/regression in subjects; merge commits often omit them.
+  require_commit_message_keyword: false
+
+setup:
+  commands: []
+
+signals:
+  - name: rspec_account_model
+    type: test
+    command: RAILS_ENV=test bundle exec rspec spec/models/account_spec.rb
+
+classification:
+  good_exit_codes: [0]
+  bad_exit_codes: [1]
+  inconclusive_patterns:
+    - "bundle: command not found"
+    - "Could not find"
+    - "database connection"
+    - "PG::ConnectionBad"
+    - "No such file or directory"
+
+search:
+  max_back_steps: 5
+
+output:
+  path: outputs/rails/mastodon/rspec_sample.jsonl

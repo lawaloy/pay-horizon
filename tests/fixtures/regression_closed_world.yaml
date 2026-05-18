@@ -1,0 +1,11 @@
+# Skeleton for closed-world labeling: load alongside custom glue in tests only.
+#
+# Rows are documentation / future driver input; RegressionSearch validates against
+# `payhorizon.evaluation.result_matches_expectation` in `test_closed_world_scenarios.py`.
+
+scenarios:
+  - id: Monotone_linear_boundary
+    description: PASS at fix; FAIL parent; further ancestor PASS yields REGRESSION_FOUND
+    expectation:
+      status: REGRESSION_FOUND
+      inducing_commit: par01

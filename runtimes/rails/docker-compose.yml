@@ -1,0 +1,124 @@
+# Generic Rails runtime template.
+#
+# This compose file is project-agnostic. It is parameterized via env vars
+# (see ../../profiles/mastodon/changed_tests.env.example for a worked example)
+# so the same template can serve every Rails project we mine. Project-specific
+# values never live here -- they live in `profiles/<project>/<signal>.env`.
+#
+# Preferred bring-up / tear-down (resolves env file from the profile):
+#   python -m payhorizon.cli up   --profile profiles/<project>/<signal>.yaml
+#   python -m payhorizon.cli down --profile profiles/<project>/<signal>.yaml
+#   python -m payhorizon.cli down --profile profiles/<project>/<signal>.yaml -v   # also nuke volumes
+#
+# Manual escape hatch (what `payhorizon up` shells out to under the hood):
+#   cd runtimes/rails
+#   docker compose --env-file ../../profiles/<project>/<signal>.env up -d --build
+
+name: payhorizon-${PROJECT}
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: payhorizon-${PROJECT}-postgres
+    environment:
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASS}
+      POSTGRES_DB: ${DB_NAME}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    container_name: payhorizon-${PROJECT}-redis
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  runtime:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        RUBY_VERSION: ${RUBY_VERSION}
+        RUBY_EXTRA_VERSIONS: ${RUBY_EXTRA_VERSIONS:-}
+    image: payhorizon/${PROJECT}-runtime:${RUBY_VERSION}
+    container_name: payhorizon-${PROJECT}-runtime
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      # Framework-level conventions (same for every Rails project).
+      RAILS_ENV: test
+      DB_HOST: postgres
+      DB_PORT: 5432
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_URL: redis://redis:6379/0
+      BUNDLE_PATH: /workspace/vendor/bundle
+      BUNDLE_JOBS: "4"
+      # glibc malloc spawns one arena per thread by default; under Ruby + Rails
+      # this fragments badly and inflates RSS to multiples of the actual live
+      # set. Mastodon's own production deploy docs recommend pinning this to
+      # 2. On a 16 GB WSL2 host, RSpec runs without OOM-killing the container.
+      MALLOC_ARENA_MAX: "2"
+      # Spring (Payhorizon optimization #2) writes its server PID + Unix socket
+      # under this dir. Pinning it inside /workspace/tmp/spring (mounted as the
+      # spring_cache volume below) keeps Spring discoverable across container
+      # restarts. Mirrors the Dockerfile ENV; declared here too so `docker
+      # inspect` shows it without inspecting the image layer.
+      SPRING_TMP_PATH: /workspace/tmp/spring
+      # Derived from the per-project .env.
+      DB_USER: ${DB_USER}
+      DB_PASS: ${DB_PASS}
+      DB_NAME: ${DB_NAME}
+      DATABASE_URL: postgres://${DB_USER}:${DB_PASS}@postgres:5432/${DB_NAME}
+      PGPASSWORD: ${DB_PASS}
+      LOCAL_DOMAIN: ${LOCAL_DOMAIN:-localhost:3000}
+      # SECRET_KEY_BASE and OTP_SECRET intentionally have NO ``:-fallback``: with
+      # ``${VAR:?msg}`` semantics, compose refuses to start the service if these
+      # aren't set in the per-profile .env. This is deliberate -- a hardcoded
+      # fallback in this template would silently leak the same "secret" string
+      # into every project that copies the runtime, including non-test reuses.
+      # Generate fresh values per developer/CI:
+      #   openssl rand -hex 64                  # SECRET_KEY_BASE
+      #   openssl rand -hex 32                  # OTP_SECRET
+      # ...then put them in profiles/<project>/<signal>.env (gitignored).
+      SECRET_KEY_BASE: ${SECRET_KEY_BASE:?SECRET_KEY_BASE must be set in the profile .env (see runtimes/rails/docker-compose.yml comment for how to generate one)}
+      OTP_SECRET: ${OTP_SECRET:?OTP_SECRET must be set in the profile .env (see runtimes/rails/docker-compose.yml comment for how to generate one)}
+    volumes:
+      - ${PROJECT_REPO_PATH}:/workspace
+      - bundle_cache:/workspace/vendor/bundle
+      - node_modules_cache:/workspace/node_modules
+      # Bootsnap caches Ruby ISeq + autoload-path lookups under tmp/cache/bootsnap.
+      # On Windows the bind mount serves these files at NTFS speed (10-25s of
+      # extra cold boot per Rails invocation). Pinning the dir to an ext4-backed
+      # named volume puts the cache on the Linux side and recovers that time on
+      # every probe after the first. The Mastodon Rails app reads/writes here
+      # via `bootsnap/setup` in config/boot.rb -- nothing else needs to change.
+      - bootsnap_cache:/workspace/tmp/cache/bootsnap
+      # Spring keeps its server PID + Unix socket under tmp/spring. Putting that
+      # on a named volume lets the Spring server survive `down && up` cycles
+      # (compose recreates the runtime container, but the volume persists, and
+      # Spring re-starts cleanly into the existing dir).
+      - spring_cache:/workspace/tmp/spring
+    working_dir: /workspace
+    command: ["sleep", "infinity"]
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  bundle_cache:
+  node_modules_cache:
+  bootsnap_cache:
+  spring_cache:
