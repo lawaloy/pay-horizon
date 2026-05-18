@@ -25,7 +25,7 @@ candidate fixing commit -> evaluate behavior -> search backward -> write regress
 | **[docs/PROFILES.md](docs/PROFILES.md)**         | Probes & YAML examples                                  |
 | **[docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)**   | Tests & Markdown tooling                                |
 
-## Quick start (minimal)
+## Quick start
 
 **New developers:** start with **[docs/SETUP_GUIDE.md](docs/SETUP_GUIDE.md)**.
 
@@ -59,6 +59,12 @@ python -m payhorizon.cli scan --profile profiles/<project>/changed_tests.yaml
 
 ### Clone, batch, and Docker stack
 
+**What each does:** **`clone`** clones `workspace.upstream` into the profile’s
+resolved repo path; **`scan`** runs the regression pipeline (writes JSONL);
+**`up`** / **`down`** start or stop the Docker Compose stack for **docker**
+profiles. Full table (including **`doctor`**, **`dataset`**, flags):
+**[docs/CLI.md](docs/CLI.md)**.
+
 ```bash
 python -m payhorizon.cli clone --profile profiles/<project>/<signal>.yaml
 
@@ -71,8 +77,9 @@ python -m payhorizon.cli down --profile profiles/<project>/<signal>.yaml
 
 Docker **`up`/`down`** uses **`runtimes/<runtime.framework>/`** and the sibling
 **`<signal>.env`** file. More detail:
-**[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**,
-**[runtimes/README.md](runtimes/README.md)**.
+
+- **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**
+- **[runtimes/README.md](runtimes/README.md)**.
 
 ---
 
