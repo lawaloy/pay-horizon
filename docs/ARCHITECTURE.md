@@ -40,7 +40,7 @@ payhorizon/
 │   └── probe/                       # stderr / timing helpers
 │
 ├── payhorizon/                      # Orchestrator Python package
-│   ├── cli.py                         # scan, doctor, clone, up, down, dataset
+│   ├── cli/                           # argparse + command entrypoints (`main`, `commands/`)
 │   ├── evaluation.py                  # evaluation hooks used by adapters / scan
 │   ├── core/                          # orchestration internals (subpackages by concern)
 │   │   ├── base/                      # models, path glob, trial aggregation
