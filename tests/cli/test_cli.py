@@ -79,7 +79,7 @@ project:
 """,
     )
 
-    with patch("payhorizon.cli.subprocess.run") as mock_run:
+    with patch("payhorizon.cli.commands.clone.subprocess.run") as mock_run:
         mock_run.return_value = _completed(returncode=0)
         rc = cli.clone(str(profile_file))
 
@@ -105,7 +105,7 @@ project:
 """,
     )
 
-    with patch("payhorizon.cli.subprocess.run") as mock_run:
+    with patch("payhorizon.cli.commands.clone.subprocess.run") as mock_run:
         rc = cli.clone(str(profile_file))
 
     assert rc == 0
@@ -194,7 +194,7 @@ probes:
     fake_runner = MagicMock()
     fake_runner.run.return_value = _completed(returncode=0, stdout="ruby 3.3")
 
-    with patch("payhorizon.cli._build_runner", return_value=fake_runner):
+    with patch("payhorizon.cli.commands.doctor.build_runner", return_value=fake_runner):
         rc = cli.doctor(str(profile_file))
 
     assert rc == 0
@@ -223,7 +223,7 @@ probes:
     fake_runner = MagicMock()
     fake_runner.run.return_value = _completed(returncode=1, stderr="No such file")
 
-    with patch("payhorizon.cli._build_runner", return_value=fake_runner):
+    with patch("payhorizon.cli.commands.doctor.build_runner", return_value=fake_runner):
         rc = cli.doctor(str(profile_file))
 
     assert rc == 1

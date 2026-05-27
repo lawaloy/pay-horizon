@@ -1,11 +1,5 @@
 # Payhorizon Prerequisites & Setup - Quick Reference
 
-Everything is keyed by **`profiles/<project>/<signal>.yaml`** — add
-**`profiles/acme/`**, **`profiles/billing/`**, etc. as you onboard codebases.
-
-**Worked example:** the repo ships **`profiles/mastodon/`** only as a full
-Rails+RSpec scaffold you can copy; it is **not** the exclusive target.
-
 ## What Do I Actually Need to Install?
 
 ### Everyone (Required)
@@ -15,29 +9,6 @@ Rails+RSpec scaffold you can copy; it is **not** the exclusive target.
 - `pip install -e '.[dev]'` (editable install + pytest; runtime deps from
   `pyproject.toml`). Use **single quotes** on PowerShell so `[dev]` is not
   parsed as a wildcard.
-
-### To run Rails/RSpec profiles natively (`runtime: local`)
-
-```text
-- Linux or macOS host (or a Linux CI worker) when the mined app expects it
-- Whatever that app's README lists (often Ruby/Bundler/Postgres/Redis)
-```
-
-### Windows / Docker-based Rails stacks (common)
-
-Use **`runtimes/rails/`** plus a **`runtime: docker`** profile. Compose + env
-live beside each YAML (**`profiles/<project>/<signal>.env`**). **`docker exec`**
-runs probes, tests, and recovery commands in the runtime container once the
-stack is up. Copy **`profiles/<project>/`** from **`profiles/mastodon/`** or
-another starter when adding a Rails target.
-
-> **Note for `runtime: docker` profiles:** `git` history operations (`checkout`,
-> `rev-list`, `diff-tree`, etc.) intentionally run on the **host**, not inside
-> the container. This avoids Windows bind-mount filesystem races on
-> `.git/index.lock` that otherwise break repeated checkouts during regression
-> localization. That means **`git` must be on the host PATH** even for purely
-> Docker-based profiles. `payhorizon doctor` will surface a missing host git as
-> a probe failure, but installing `git` (Step 2 above) is the up-front fix.
 
 ---
 
